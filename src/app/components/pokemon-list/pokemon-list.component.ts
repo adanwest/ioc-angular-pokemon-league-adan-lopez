@@ -2,7 +2,7 @@ import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { debounceTime, distinctUntilChanged, filter } from 'rxjs';
+import { debounceTime, distinctUntilChanged, filter, map, merge } from 'rxjs';
 import { Pokemon } from '../../models/pokemon.model';
 import { CriterisCerca, PokemonService } from '../../services/pokemon.service';
 import { PokemonCardComponent } from '../pokemon-card/pokemon-card.component';
@@ -65,20 +65,25 @@ export class PokemonListComponent implements OnInit {
 
   ngOnInit(): void {
     this.carregarHistorial();
-  
-    // Escoltem els canvis dels valors i de l'estat (per esperar la validació asíncrona)
-    this.cercaForm.statusChanges
+
+    // Únic flux reactiu que escolta tant el canvi de categoria com la validació completa del terme
+    merge(this.cercaForm.statusChanges, this.cercaForm.controls.categoria.valueChanges)
       .pipe(
         debounceTime(300),
-        filter((status) => status === 'VALID'),
+        filter(() => this.cercaForm.valid),
+        map(() => {
+          const { terme, categoria } = this.cercaForm.getRawValue();
+          return JSON.stringify({ terme: terme.trim(), categoria });
+        }),
+        distinctUntilChanged(),
         takeUntilDestroyed(this.destroyRef)
       )
-      .subscribe(() => {
-        const valorActual = JSON.stringify(this.cercaForm.getRawValue());
-        if (valorActual !== this.ultimaCercaExecutada) {
+      .subscribe((criterisSerialitzats) => {
+        if (criterisSerialitzats !== this.ultimaCercaExecutada) {
           this.executarCerca();
         }
       });
+  
 
     // Assegurem que el canvi del select de categoria també dispari la cerca encara que l'estat ja fos VALID
     this.cercaForm.controls.categoria.valueChanges

@@ -73,29 +73,31 @@ export class PokemonService {
   }
 
   /**
-   * Petició HTTP GET amb adaptació i filtratge.
+   * Petició HTTP GET amb adaptació i filtratge sobre dades normalitzades.
    */
   private obtenirPokemonsDesDeApi(criteris: CriterisCerca): Observable<Pokemon[]> {
-    // Si hi ha una categoria específica seleccionada, la passem com a filtre query a json-server
-    const url =
-      criteris.categoria && criteris.categoria !== 'Totes'
-        ? `${this.apiUrl}?category=${encodeURIComponent(criteris.categoria)}`
-        : this.apiUrl;
-
-    return this.http.get<PokemonApiDTO[]>(url).pipe(
+    return this.http.get<PokemonApiDTO[]>(this.apiUrl).pipe(
       // Petit retard artificial de 400ms perquè l'estat de càrrega sigui visible i capturable a la UI
       delay(400),
       map((dtos) => PokemonAdapter.fromApiList(dtos)),
       map((pokemons) => {
+        const categoriaSeleccionada = criteris.categoria?.trim().toLowerCase();
         const termeNet = criteris.terme.trim().toLowerCase();
-        if (!termeNet) return pokemons;
 
-        return pokemons.filter(
-          (p) =>
+        return pokemons.filter((p) => {
+          const coincideixCategoria =
+            !categoriaSeleccionada ||
+            categoriaSeleccionada === 'totes' ||
+            p.categoria.toLowerCase() === categoriaSeleccionada;
+
+          const coincideixTerme =
+            !termeNet ||
             p.nom.toLowerCase().includes(termeNet) ||
             p.descripcio.toLowerCase().includes(termeNet) ||
-            (p.regio && p.regio.toLowerCase().includes(termeNet))
-        );
+            (p.regio && p.regio.toLowerCase().includes(termeNet));
+
+          return coincideixCategoria && coincideixTerme;
+        });
       })
     );
   }
