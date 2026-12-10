@@ -1,0 +1,55 @@
+<section class="login-page">
+  <div class="login-card">
+    @if (authService.usuariActual(); as usuari) {
+      <div class="session-active">
+        <h1>Sessió activa</h1>
+        <p>Has iniciat sessió com a <strong>{{ usuari.nom }}</strong> ({{ usuari.rol }}).</p>
+        <div class="actions">
+          <button type="button" class="btn-primary" (click)="iniciarSessio()">
+            Anar a Gestió de Fitxatges
+          </button>
+          <button type="button" class="btn-secondary" (click)="tancarSessio()">
+            Tancar sessió
+          </button>
+        </div>
+      </div>
+    } @else {
+      <h1>Accés d'Entrenador</h1>
+      <p class="subtitle">Identifica't per gestionar els fitxatges de la Pokémon League.</p>
+
+      @if (errorLogin()) {
+        <div class="error-alert" role="alert">{{ errorLogin() }}</div>
+      }
+
+      <form [formGroup]="loginForm" (ngSubmit)="iniciarSessio()" novalidate>
+        <div class="form-field">
+          <label for="login-usuari">Nom d'entrenador</label>
+          <input
+            id="login-usuari"
+            type="text"
+            formControlName="usuari"
+            placeholder="Ex: Ash, Red, Admin..."
+          />
+          @if (loginForm.controls.usuari.invalid && loginForm.controls.usuari.touched) {
+            <span class="field-error">Introdueix un nom d'almenys 3 caràcters.</span>
+          }
+        </div>
+
+        <div class="form-field">
+          <label for="login-pass">Contrasenya</label>
+          <input
+            id="login-pass"
+            type="password"
+            formControlName="contrasenya"
+            placeholder="Mínim 4 caràcters"
+          />
+          @if (loginForm.controls.contrasenya.invalid && loginForm.controls.contrasenya.touched) {
+            <span class="field-error">La contrasenya ha de tenir almenys 4 caràcters.</span>
+          }
+        </div>
+
+        <button type="submit" class="btn-primary full-width">Entrar a l'Àrea Privada</button>
+      </form>
+    }
+  </div>
+</section>

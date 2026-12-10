@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PokemonBadgeComponent } from './pokemon-badge.component';
+import { provideRouter } from '@angular/router';
 
 describe('PokemonBadgeComponent', () => {
   let component: PokemonBadgeComponent;
@@ -7,7 +8,8 @@ describe('PokemonBadgeComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [PokemonBadgeComponent]
+      imports: [PokemonBadgeComponent],
+      providers: [provideRouter([])]
     }).compileComponents();
 
     fixture = TestBed.createComponent(PokemonBadgeComponent);

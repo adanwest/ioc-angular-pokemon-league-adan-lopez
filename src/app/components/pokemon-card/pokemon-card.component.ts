@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, Output, EventEmitter } from '@angular/core';
 import { Pokemon } from '../../models/pokemon.model';
 import { PokemonBadgeComponent } from '../pokemon-badge/pokemon-badge.component';
 
@@ -7,7 +7,8 @@ import { PokemonBadgeComponent } from '../pokemon-badge/pokemon-badge.component'
   standalone: true,
   imports: [PokemonBadgeComponent], // Importem l'etiqueta per poder usar-la a l'HTML
   templateUrl: './pokemon-card.component.html',
-  styleUrl: './pokemon-card.component.scss'
+  styleUrl: './pokemon-card.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class PokemonCardComponent {
   // Rep l'objecte sencer del component pare (pokemon-list)

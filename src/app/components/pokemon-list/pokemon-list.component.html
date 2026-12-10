@@ -42,19 +42,13 @@
 
       <div class="form-buttons">
         <button type="submit" class="btn-primary">
-          Cercar
+        Cercar
         </button>
         <button type="button" class="btn-secondary" (click)="netejarFiltres()">
           Netejar filtres
         </button>
       </div>
     </form>
-
-    <div class="catalog-actions">
-      <button type="button" class="btn-primary" (click)="afegirPokemonDeProva()">
-        + Fitxar Dragonite (Prova POST)
-      </button>
-    </div>
   </div>
 
   <!-- Historial de cerques recents (localStorage) -->
@@ -72,12 +66,6 @@
         Esborrar historial
       </button>
     </nav>
-  }
-
-  @if (missatgeCreacio) {
-    <div class="success-banner" role="status" aria-live="polite">
-      {{ missatgeCreacio }}
-    </div>
   }
 
   <!-- Estat de càrrega -->
@@ -98,19 +86,37 @@
     </div>
   }
 
-  <!-- Llistat de resultats -->
+  <!-- Llistat de resultats virtualitzat amb Angular CDK -->
   @if (pokemons$ | async; as pokemons) {
-    <div class="content-layout">
-      <div class="cards-grid">
-        @for (pokemon of pokemons; track pokemon.id) {
+    @if (pokemons.length === 0) {
+      <p class="empty-message">No s'han trobat Pokémon amb aquests criteris.</p>
+    } @else {
+      <cdk-virtual-scroll-viewport itemSize="185" class="virtual-viewport" aria-label="Catàleg virtualitzat de Pokémon">
+        <div class="virtual-list-container">
           <app-pokemon-card
+            *cdkVirtualFor="let pokemon of pokemons; trackBy: trackByPokemonId"
             [pokemon]="pokemon"
             (seleccionat)="seleccionarPokemon($event)"
           ></app-pokemon-card>
-        } @empty {
-          <p class="empty-message">No s'han trobat Pokémon amb aquests criteris.</p>
-        }
-      </div>
+        </div>
+      </cdk-virtual-scroll-viewport>
+    }
+  }
+
+  <!-- Bloc diferit amb @defer (on viewport) per optimitzar la càrrega inicial -->
+  @defer (on viewport) {
+    <footer class="pokedex-summary-box">
+      <h3>📊 Resum del Mercat de la Lliga</h3>
+      <p>
+        Catàleg connectat a l'API REST amb cerca reactiva, paginació virtualitzada (Angular CDK)
+        i protecció de rutes per als fitxatges.
+      </p>
+    </footer>
+  } @placeholder {
+    <div class="defer-placeholder">Desplaça't avall per carregar el resum del mercat...</div>
+  } @loading (minimum 200ms) {
+    <div class="defer-placeholder">Carregant mòdul de resum...</div>
+  }
 
       @if (pokemonSeleccionat) {
         <aside class="detail-panel" aria-label="Detall del Pokémon seleccionat">
@@ -126,6 +132,5 @@
           }
         </aside>
       }
-    </div>
-  }
+    
 </section>

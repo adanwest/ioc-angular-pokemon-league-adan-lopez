@@ -1,0 +1,65 @@
+<section class="gestio-page">
+  <header class="gestio-header">
+    <div>
+      <h1>Àrea Privada · Gestió de Fitxatges</h1>
+      @if (authService.usuariActual(); as u) {
+        <p class="user-badge">Sessió iniciada: <strong>{{ u.nom }}</strong> ({{ u.rol }})</p>
+      }
+    </div>
+    <button type="button" class="btn-logout" (click)="tancarSessio()">Tancar sessió</button>
+  </header>
+
+  <div class="form-card">
+    <h2>Alta de nou Pokémon al mercat</h2>
+    <p class="hint">Si comences a omplir el formulari i intentes canviar de pàgina sense desar, s'activarà la protecció CanDeactivate.</p>
+
+    @if (missatgeExit()) {
+      <div class="alert-success" role="status">{{ missatgeExit() }}</div>
+    }
+    @if (errorGuardat()) {
+      <div class="alert-error" role="alert">{{ errorGuardat() }}</div>
+    }
+
+    <form [formGroup]="fitxatgeForm" (ngSubmit)="registrarFitxatge()" novalidate>
+      <div class="grid-2">
+        <div class="form-field">
+          <label for="pkm-nom">Nom del Pokémon *</label>
+          <input id="pkm-nom" type="text" formControlName="nom" placeholder="Ex: Dragonite" />
+        </div>
+
+        <div class="form-field">
+          <label for="pkm-cat">Categoria / Tipus *</label>
+          <select id="pkm-cat" formControlName="categoria">
+            @for (cat of categories; track cat) {
+              <option [value]="cat">{{ cat }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-field">
+          <label for="pkm-regio">Regió *</label>
+          <input id="pkm-regio" type="text" formControlName="regio" placeholder="Ex: Kanto, Johto..." />
+        </div>
+
+        <div class="form-field">
+          <label for="pkm-preu">Preu de mercat (€) *</label>
+          <input id="pkm-preu" type="number" formControlName="preuMercat" min="1000" step="500" />
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="pkm-desc">Descripció tècnica (mínim 10 caràcters) *</label>
+        <textarea id="pkm-desc" rows="3" formControlName="descripcio" placeholder="Descriu les habilitats i perfil competitiu..."></textarea>
+      </div>
+
+      <label class="checkbox-field">
+        <input type="checkbox" formControlName="esLlegendari" />
+        <span>És un Pokémon Llegendari</span>
+      </label>
+
+      <button type="submit" class="btn-primary" [disabled]="guardant()">
+        {{ guardant() ? 'Desant fitxatge...' : '+ Registrar fitxatge a l\'API' }}
+      </button>
+    </form>
+  </div>
+</section>

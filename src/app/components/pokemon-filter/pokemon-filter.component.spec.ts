@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PokemonFilterComponent } from './pokemon-filter.component';
+import { provideRouter } from '@angular/router';
 
 describe('PokemonFilterComponent', () => {
   let component: PokemonFilterComponent;

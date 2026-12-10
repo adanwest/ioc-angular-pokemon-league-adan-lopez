@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { firstValueFrom, skip, take } from 'rxjs';
 import { PokemonService } from './pokemon.service';
 import { PokemonApiDTO } from '../models/pokemon-api.model';
+import { provideRouter } from '@angular/router';
 
 describe('PokemonService', () => {
   let service: PokemonService;
@@ -34,7 +35,7 @@ describe('PokemonService', () => {
 
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [PokemonService, provideHttpClient(), provideHttpClientTesting()]
+      providers: [PokemonService, provideHttpClient(), provideHttpClientTesting(), provideRouter([])]
     });
 
     service = TestBed.inject(PokemonService);

@@ -1,0 +1,142 @@
+<section class="detail-page">
+  <div class="top-actions">
+    <button type="button" class="btn-back" (click)="tornarAlCataleg()">
+      ← Tornar al catàleg
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="state-box" role="status" aria-live="polite">
+      <p>Carregant fitxa tècnica del Pokémon...</p>
+    </div>
+  } @else if (notFound()) {
+    <div class="state-box error-box" role="alert">
+      <h2>Pokémon no trobat (404)</h2>
+      <p>L'identificador sol·licitat no correspon a cap Pokémon registrat a la lliga.</p>
+      <button type="button" class="btn-primary" (click)="tornarAlCataleg()">
+        Explorar el catàleg complet
+      </button>
+    </div>
+  } @else if (pokemon(); as p) {
+    <article class="pokemon-sheet">
+      <header class="sheet-header">
+        <div>
+          <span class="pokemon-id">#{{ p.id }}</span>
+          <h1>{{ p.nom }}</h1>
+          <div class="badges">
+            <span class="badge badge-type">{{ p.categoria }}</span>
+            @if (p.regio) {
+              <span class="badge badge-region">{{ p.regio }}</span>
+            }
+            @if (p.esLlegendari) {
+              <span class="badge badge-legendary">✨ Llegendari</span>
+            }
+          </div>
+        </div>
+
+        <div class="price-box">
+          <span class="price-label">Valor de mercat</span>
+          <strong class="price-value">{{ p.preuMercat | number:'1.0-0' }} €</strong>
+        </div>
+      </header>
+
+      <!-- Pestanyes internes sincronitzades amb queryParams -->
+      <nav class="detail-tabs" aria-label="Seccions de la fitxa">
+        <button
+          type="button"
+          [class.active]="tabActiva() === 'resum'"
+          (click)="canviarTab('resum')"
+        >
+          Resum i Perfil
+        </button>
+        <button
+          type="button"
+          [class.active]="tabActiva() === 'mercat'"
+          (click)="canviarTab('mercat')"
+        >
+          Dades de Mercat
+        </button>
+        <button
+          type="button"
+          [class.active]="tabActiva() === 'historial'"
+          (click)="canviarTab('historial')"
+        >
+          Registre de Fitxatge
+        </button>
+      </nav>
+
+      <div class="tab-content">
+        @switch (tabActiva()) {
+          @case ('resum') {
+            <div class="tab-panel">
+              <h2>Descripció de l'espècie</h2>
+              <p class="description">{{ p.descripcio }}</p>
+              <dl class="specs-grid">
+                <div>
+                  <dt>Tipus principal</dt>
+                  <dd>{{ p.categoria }}</dd>
+                </div>
+                <div>
+                  <dt>Regió d'origen</dt>
+                  <dd>{{ p.regio || 'Desconeguda' }}</dd>
+                </div>
+                <div>
+                  <dt>Categoria competitiva</dt>
+                  <dd>{{ p.esLlegendari ? 'Classe Llegendària' : 'Estàndard' }}</dd>
+                </div>
+              </dl>
+            </div>
+          }
+
+          @case ('mercat') {
+            <div class="tab-panel">
+              <h2>Valoració Fantasy League</h2>
+              <dl class="specs-grid">
+                <div>
+                  <dt>Preu actual</dt>
+                  <dd>{{ p.preuMercat | number:'1.0-0' }} €</dd>
+                </div>
+                <div>
+                  <dt>Clàusula de rescissió (150%)</dt>
+                  <dd>{{ p.preuMercat * 1.5 | number:'1.0-0' }} €</dd>
+                </div>
+                <div>
+                  <dt>Estat de transferència</dt>
+                  <dd>Disponible per a fitxatge</dd>
+                </div>
+              </dl>
+              <a routerLink="/gestio" class="btn-secondary">Gestionar operació a l'Àrea Privada →</a>
+            </div>
+          }
+
+          @case ('historial') {
+            <div class="tab-panel">
+              <h2>Historial Administratiu</h2>
+              <p><strong>Data d'alta a la lliga:</strong> {{ p.dataFitxatge | date:'dd/MM/yyyy' }}</p>
+              <p><strong>Codi de llicència:</strong> PKM-{{ p.id }}-IOC</p>
+            </div>
+          }
+        }
+      </div>
+
+      <!-- Navegació seqüencial entre fitxes -->
+      <footer class="sheet-footer">
+        <button
+          type="button"
+          class="btn-nav"
+          [disabled]="+p.id <= 1"
+          (click)="navegarAPokemon(+p.id - 1)"
+        >
+          ← Anterior (#{{ +p.id - 1 }})
+        </button>
+        <button
+          type="button"
+          class="btn-nav"
+          (click)="navegarAPokemon(+p.id + 1)"
+        >
+          Següent (#{{ +p.id + 1 }}) →
+        </button>
+      </footer>
+    </article>
+  }
+</section>

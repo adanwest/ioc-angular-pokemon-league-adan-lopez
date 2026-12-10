@@ -1,8 +1,9 @@
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { debounceTime, distinctUntilChanged, filter, map, merge } from 'rxjs';
+import { debounceTime, distinctUntilChanged, filter, map, merge, take } from 'rxjs';
 import { Pokemon } from '../../models/pokemon.model';
 import { CriterisCerca, PokemonService } from '../../services/pokemon.service';
 import { PokemonCardComponent } from '../pokemon-card/pokemon-card.component';
@@ -10,16 +11,21 @@ import {
   termeCercaSyncValidator,
   termeExistentAsyncValidator
 } from '../../validators/pokemon-search.validators';
+import { ScrollingModule } from '@angular/cdk/scrolling';
 
 @Component({
   selector: 'app-pokemon-list',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, PokemonCardComponent],
+  imports: [CommonModule, ReactiveFormsModule, PokemonCardComponent, ScrollingModule],
   templateUrl: './pokemon-list.component.html',
-  styleUrl: './pokemon-list.component.scss'
+  styleUrl: './pokemon-list.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush
+
 })
 export class PokemonListComponent implements OnInit {
   private readonly pokemonService = inject(PokemonService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
   // Clau utilitzada per persistir l'historial a localStorage
@@ -60,16 +66,38 @@ export class PokemonListComponent implements OnInit {
 
   historialCerques: CriterisCerca[] = [];
   pokemonSeleccionat: Pokemon | null = null;
-  missatgeCreacio: string | null = null;
-  private ultimaCercaExecutada = JSON.stringify({ terme: '', categoria: 'Totes' });
+  private ultimaCercaExecutada = '';
 
   ngOnInit(): void {
     this.carregarHistorial();
 
-    // Únic flux reactiu que escolta tant el canvi de categoria com la validació completa del terme
-    merge(this.cercaForm.statusChanges, this.cercaForm.controls.categoria.valueChanges)
+    // 1. Escoltem els queryParams de la URL (càrrega inicial, F5 o botó Enrere)
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        const termeUrl = (params.get('cerca') ?? '').trim();
+        const categoriaUrl = params.get('categoria') ?? 'Totes';
+        const categoriaValida = this.categories.includes(categoriaUrl) ? categoriaUrl : 'Totes';
+
+        const serialitzat = JSON.stringify({ terme: termeUrl, categoria: categoriaValida });
+
+        this.cercaForm.setValue(
+          { terme: termeUrl, categoria: categoriaValida },
+          { emitEvent: false }
+        );
+
+        if (serialitzat !== this.ultimaCercaExecutada) {
+          this.ultimaCercaExecutada = serialitzat;
+          this.pokemonService.cercar(termeUrl, categoriaValida);
+        }
+      });
+
+    // 2. Escoltem els canvis de l'usuari quan el formulari acaba de validar-se
+    merge(
+      this.cercaForm.statusChanges.pipe(debounceTime(250)),
+      this.cercaForm.controls.categoria.valueChanges
+    )
       .pipe(
-        debounceTime(300),
         filter(() => this.cercaForm.valid),
         map(() => {
           const { terme, categoria } = this.cercaForm.getRawValue();
@@ -80,32 +108,8 @@ export class PokemonListComponent implements OnInit {
       )
       .subscribe((criterisSerialitzats) => {
         if (criterisSerialitzats !== this.ultimaCercaExecutada) {
-          this.executarCerca();
+          this.aplicarCercaIUrl();
         }
-      });
-  
-
-    // Assegurem que el canvi del select de categoria també dispari la cerca encara que l'estat ja fos VALID
-    this.cercaForm.controls.categoria.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        this.executarCerca();
-      });
- 
-    // Reaccionem als canvis quan el formulari (validació síncrona i asíncrona) és VALID
-    this.cercaForm.statusChanges
-      .pipe(
-        debounceTime(300),
-        filter((status) => status === 'VALID'),
-        distinctUntilChanged(
-          (prev, curr) =>
-            prev === curr &&
-            JSON.stringify(this.cercaForm.getRawValue()) === this.ultimaCercaExecutada
-        ),
-        takeUntilDestroyed(this.destroyRef)
-      )
-      .subscribe(() => {
-        this.executarCerca();
       });
   }
 
@@ -118,15 +122,36 @@ export class PokemonListComponent implements OnInit {
   }
 
   executarCerca(): void {
-    if (this.cercaForm.invalid || this.cercaForm.pending) {
+    if (this.cercaForm.invalid) {
       return;
     }
 
+    // Si encara està passant el validador asíncron, esperem que resolgui i executem
+    if (this.cercaForm.pending) {
+      this.cercaForm.statusChanges
+        .pipe(
+          filter((status) => status !== 'PENDING'),
+          take(1),
+          takeUntilDestroyed(this.destroyRef)
+        )
+        .subscribe((status) => {
+          if (status === 'VALID') {
+            this.aplicarCercaIUrl();
+          }
+        });
+      return;
+    }
+
+    this.aplicarCercaIUrl();
+  }
+
+  private aplicarCercaIUrl(): void {
     const { terme, categoria } = this.cercaForm.getRawValue();
     const termeNet = terme.trim();
 
     this.ultimaCercaExecutada = JSON.stringify({ terme: termeNet, categoria });
     this.pokemonService.cercar(termeNet, categoria);
+    this.actualitzarQueryParams(termeNet, categoria);
 
     // Desem a l'historial només si hi ha algun filtre actiu
     if (termeNet !== '' || categoria !== 'Totes') {
@@ -147,7 +172,7 @@ export class PokemonListComponent implements OnInit {
       terme: '',
       categoria: 'Totes'
     });
-    this.executarCerca();
+    this.aplicarCercaIUrl();
     this.pokemonSeleccionat = null;
   }
 
@@ -159,6 +184,17 @@ export class PokemonListComponent implements OnInit {
     } catch (error) {
       console.error('Error en esborrar l\'historial de localStorage:', error);
     }
+  }
+
+  private actualitzarQueryParams(terme: string, categoria: string): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        cerca: terme !== '' ? terme : null,
+        categoria: categoria !== 'Totes' ? categoria : null
+      },
+      queryParamsHandling: 'merge'
+    });
   }
 
   private afegirAHistorial(novaCerca: CriterisCerca): void {
@@ -202,30 +238,14 @@ export class PokemonListComponent implements OnInit {
 
   seleccionarPokemon(pokemon: Pokemon): void {
     this.pokemonSeleccionat = pokemon;
+    this.router.navigate(['/pokemons', pokemon.id]);
   }
 
   reintentarConsulta(): void {
     this.pokemonService.reintentar();
   }
 
-  afegirPokemonDeProva(): void {
-    this.missatgeCreacio = null;
-
-    const nouPokemon: Omit<Pokemon, 'id'> = {
-      nom: 'Dragonite',
-      descripcio: 'Drac volador noble fitxat mitjançant petició POST.',
-      categoria: 'Drac',
-      dataFitxatge: new Date(),
-      regio: 'Kanto',
-      preuMercat: 68000,
-      esLlegendari: false
-    };
-
-    this.pokemonService.crearPokemon(nouPokemon).subscribe({
-      next: (creat) => {
-        this.missatgeCreacio = `S'ha fitxat ${creat.nom} (ID: ${creat.id}) correctament via POST!`;
-        this.pokemonSeleccionat = creat;
-      }
-    });
+  trackByPokemonId(_index: number, pokemon: Pokemon): string | number {
+    return pokemon.id;
   }
 }

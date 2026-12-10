@@ -5,6 +5,7 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { PokemonListComponent } from './pokemon-list.component';
 import { PokemonService } from '../../services/pokemon.service';
+import { provideRouter } from '@angular/router'; 
 
 describe('PokemonListComponent', () => {
   let component: PokemonListComponent;
@@ -28,7 +29,8 @@ describe('PokemonListComponent', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: PokemonService, useValue: pokemonServiceMock }
+        { provide: PokemonService, useValue: pokemonServiceMock },
+        provideRouter([]) 
       ]
     }).compileComponents();
 

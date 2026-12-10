@@ -140,7 +140,20 @@ export class PokemonService {
       finalize(() => this.loadingSubject.next(false))
     );
   }
-
+/**
+   * Obté el detall d'un únic Pokémon pel seu ID.
+   */
+  obtenirPokemonPerId(id: string): Observable<Pokemon | null> {
+    return this.http.get<PokemonApiDTO[]>(this.apiUrl).pipe(
+      delay(250),
+      map((dtos) => PokemonAdapter.fromApiList(dtos)),
+      map((pokemons) => pokemons.find((p) => String(p.id) === String(id)) ?? null),
+      catchError((err) => {
+        console.error(`Error en obtenir el Pokémon #${id}:`, err);
+        return of(null);
+      })
+    );
+  }
   /**
    * Mètode auxiliar per a la validació asíncrona de l'Exercici 4:
    * Comprova si existeix almenys un Pokémon que coincideixi amb el terme.
